@@ -1,23 +1,28 @@
 # ThinkPad Fingerprint Touch
 
-A one-shot Windows diagnostic for the ThinkPad T470 fingerprint reader. Touch the reader and the script reports whether Windows located the sensor, including its unit number or a Windows error code. It does not enroll or verify fingers, read images or templates, or unlock anything.
+Two Windows tools for a compatible ThinkPad T470 fingerprint reader: match a fingerprint already enrolled in Windows, or test the sensor without identification. No pip packages required.
 
-## Run it
+## Identify an enrolled fingerprint
 
-Requires Windows, Python 3, and a fingerprint reader supported by Windows Biometric Framework with its driver installed. No pip packages required.
+1. If needed, enroll your finger in Windows Settings → Accounts → Sign-in options → Fingerprint recognition (Windows Hello).
+2. From this folder, run the following in a focused PowerShell window and touch the sensor when prompted:
 
-Open a standalone PowerShell window in this folder. Keep that window focused during the scan.
+```powershell
+python -u fingerprint_identify.py --timeout 20
+```
+
+Windows matches the scan against its own enrollment database using [WinBioIdentify](https://learn.microsoft.com/en-us/windows/win32/api/winbio/nf-winbio-winbioidentify). A match reports the enrolled finger label when the driver provides it (for example, “right index”), plus the reader number. A nonmatch, unreadable scan, timeout, and Windows error each have a separate outcome. Exit codes: 0 matched, 1 platform/Windows error, 2 timeout, 3 no match, 4 unusable scan.
+
+This is a local demo, not an authorization gate or replacement for Windows sign-in. It doesn't enroll or remove fingers, save raw scans/templates, print Windows account identifiers, or send anything over the network. Results depend on Windows biometric policy and the installed sensor driver. The timeout requests cancellation; a misbehaving driver might not return promptly.
+
+## Test sensor touch only
 
 ```powershell
 python -u fingerprint_test.py --timeout 20
 ```
 
-On an accessible sensor, the expected output ends with `Fingerprint touch detected on sensor unit N.` Exit status: `0` on touch, `1` on a Windows or platform error, `2` when the scan deadline triggers cancellation. The deadline requests cancellation through Windows; it cannot guarantee a broken driver returns promptly. Windows policy, driver support, or focus can prevent access even when the reader works for Windows sign-in.
+This reports a touch and reader number without matching any fingerprint. Use it to distinguish reader access problems from enrollment or matching problems.
 
-The original diagnostic detected a touch on a ThinkPad T470. This packaged version has mocked tests for success, errors, cancellation, and cleanup, but has not been re-run on physical hardware.
+## Testing
 
-```console
-python -m unittest -v
-```
-
-Windows API reference: [WinBioLocateSensor](https://learn.microsoft.com/en-us/windows/win32/api/winbio/nf-winbio-winbiolocatesensor).
+`python -m unittest -v` runs mocked tests without Windows hardware. The original touch diagnostic worked on a T470; the identification script still needs a real Windows hardware test.
